@@ -105,3 +105,14 @@ header strong:before{display:none}
  .cards{gap:8px 4px}
  .cards .tile{width:calc((100% - 28px) / 8);min-height:40px}
 }
+
+#chatBar:not([hidden]){display:flex;gap:8px;align-items:center;justify-content:space-between;width:min(100%,700px);margin:0 auto 16px;padding:9px 12px;background:#002e28;border:1px solid #ffffff52;text-align:left;font-size:14px}
+#chatLine{overflow-wrap:anywhere;font-weight:500}
+#chatLabel{white-space:nowrap;color:var(--gold)}
+#chatLog{max-height:112px;overflow:auto;font-size:14px;overflow-wrap:anywhere}
+#chatLog:not(:empty){padding:8px 10px;background:#e5efe6;border-radius:10px}
+#chatLog div+div{margin-top:4px}
+#chatHint{font-size:14px;margin:10px 0}
+#phrases:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#phrases button{background:#f7f5e9;border:1.5px solid var(--ink);font-size:15px;padding:6px 3px}
+#phrases button:active{background:var(--gold)}

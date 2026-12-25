@@ -35,7 +35,7 @@ function resetChoice(){selected=[];target=-1;front=true;note=''}
 function broadcast(){
  const names=roster.map(p=>({name:p.name,online:p.online}))
  audience=observers.length
- const state=i=>({type:'state',i,audience,mode,pack,names,game:server?view(server,i):null})
+ const state=i=>({type:'state',chatVersion:1,i,audience,mode,pack,names,game:server?view(server,i):null})
  if(!local)roster.forEach((p,i)=>{if(i&&p.link?.open)p.link.send(state(i))})
  for(const p of observers)if(p.link.open)p.link.send(state(-1))
  receive(state(me))
@@ -45,6 +45,7 @@ function receive(m){
  const liveBallot=!local&&screen?.vote&&m.game?.vote&&screen.rev===m.game.rev&&
   !m.game.vote.votes.includes(me)&&me!==screen.turn&&
   m.names.every(p=>p.online)&&roster.every(p=>p.online)&&app.querySelector('[data-do=yes]')
+ chatAvailable=m.chatVersion===1
  audience=m.audience||0
  if(!host){mode=m.mode;pack=m.pack;roster=m.names;me=m.i}
  if(restored?.order)orders.set(me,restored.order)
@@ -90,7 +91,8 @@ function accept(c){
  c.on('data',a=>{
   if(player){
    if(player.link===c){
-    if(a?.type==='sync')broadcast()
+    if(a?.type==='say')publishPhrase(player,a.phrase)
+    else if(a?.type==='sync')broadcast()
     else if(roster.includes(player))handle(roster.indexOf(player),a)
    }
    return
@@ -134,6 +136,7 @@ function reconnect(){
  reconnectTimer=setTimeout(()=>connect(host),Math.min(5000,1200*retries))
 }
 function connect(create){
+ updateChat(false)
  host=create
  room=invite
  if(!/^\d{4}$/.test(room))return tip('请输入 4 位房间号')
@@ -143,6 +146,7 @@ function connect(create){
  const stops=[]
  function fail(msg,auto=false){
   if(stopped)return
+  updateChat(false)
   stopped=true
   clearTimeout(wait)
   for(const stop of stops)stop()
@@ -168,6 +172,7 @@ function connect(create){
   c.on('data',m=>{
    if(stopped||up!==c)return
    if(m.type==='error'){pending=false;return m.stop?fail(m.msg):tip(m.msg)}
+   if(m.type==='chat'&&ready)showPhrase(m)
    if(m.type==='state'){clearTimeout(wait);ready=true;watching=m.i<0;remember();receive(m)}
   })
   const lost=()=>{if(up===c)fail('与房主断开',ready||resuming)}
@@ -201,6 +206,7 @@ function connect(create){
  })
 }
 function render(){
+ updateChat(!hidden)
  cancelDrag()
  const s=screen,owner=host||local
  if(!s){
@@ -307,6 +313,62 @@ app.onclick=async e=>{
   return render()
  }
  send({type:cmd,rev:screen.rev,ids:selected,target,front,note})
+}
+// Chat never advances the turn or redraws the player's hand.
+const phrases=[
+ '我准备好了！','人齐就开吧！','等我一下哦','让我想想…',
+ '快出牌呀！','这也能胡？','这句太绝了！','你可真会搭！',
+ '瞎七搭八！','笑得我肚子疼','侬真有腔调！','厉害得一比！',
+ '手下留情啊','这把我服了','再来一局！','先撤啦，拜拜！'
+]
+let chatAvailable=false,lastSent=-Infinity
+const chatTimes=new WeakMap()
+function validPhrase(n){return Number.isInteger(n)&&n>=0&&n<phrases.length}
+function publishPhrase(player,phrase){
+ if(!validPhrase(phrase)||!roster.includes(player)||!player.online)return
+ const now=performance.now()
+ if(now-(chatTimes.get(player)??-Infinity)<800)return
+ chatTimes.set(player,now)
+ const message={type:'chat',phrase,sender:player.name}
+ showPhrase(message)
+ for(const p of [...roster.slice(1),...observers]){
+  if(p.link?.open)p.link.send(message)
+ }
+}
+function showPhrase(m){
+ if(!validPhrase(m.phrase)||typeof m.sender!=='string')return
+ const line=m.sender.slice(0,8)+'：'+phrases[m.phrase]
+ $('chatLine').textContent=line
+ const item=document.createElement('div')
+ item.textContent=line
+ const log=$('chatLog')
+ log.append(item)
+ if(log.children.length>12)log.firstChild.remove()
+ log.scrollTop=log.scrollHeight
+ $('chatBar').animate?.([{backgroundColor:'#f1cb69',color:'#101b16'},{backgroundColor:'#002e28',color:'#fffef7'}],1100)
+}
+function updateChat(visible){
+ $('chatBar').hidden=!visible||!chatAvailable
+ if($('chatBar').hidden){$('chat').close();return}
+ $('chatLabel').textContent=me<0?'聊天记录 ›':'快捷聊天 ›'
+ $('chatHint').textContent=me<0?'观战时可以查看消息':'点一句，整桌都能看到'
+ $('phrases').hidden=me<0
+}
+$('phrases').innerHTML=phrases.map((line,i)=>btn(line,i)).join('')
+$('chatBar').onclick=()=>{
+ updateChat(true);$("chat").showModal()
+ $('chatLog').scrollTop=$('chatLog').scrollHeight
+}
+$('phrases').onclick=e=>{
+ const choice=e.target.closest('button')
+ if(!choice||me<0||hidden)return
+ const phrase=Number(choice.dataset.do)
+ if(performance.now()-lastSent<1000){$('chatHint').textContent='稍等一秒再发吧';return}
+ if(!host&&!up?.open){$('chatHint').textContent='连接中断，请稍后重试';return}
+ lastSent=performance.now()
+ $('chat').close()
+ if(host)publishPhrase(roster[me],phrase)
+ else up.send({type:'say',phrase})
 }
 setupDrag()
 restoreTable()
