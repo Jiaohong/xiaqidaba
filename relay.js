@@ -8,7 +8,7 @@ async function relay(url,code,isHost,onReady,onLink){
  const algo={name:'ECDH',namedCurve:'P-256'}
  const pair=await crypto.subtle.generateKey(algo,true,['deriveKey'])
  const pub=encode64(await crypto.subtle.exportKey('raw',pair.publicKey))
- const self=crypto.randomUUID(),prefix='xqdb-jo/3/',inbox=prefix+self,table=prefix+'table/'+code
+ const self=crypto.randomUUID(),prefix='xqdb-jo/4/',inbox=prefix+self,table=prefix+'table/'+code
  const client=mqtt.connect(url,{protocolVersion:4,connectTimeout:7500,reconnectPeriod:3500,keepalive:20,resubscribe:false})
  const links=new Map()
  let joined=false,subscribed=false
@@ -95,7 +95,7 @@ async function relay(url,code,isHost,onReady,onLink){
 // Listen before opening a table. Concurrent arrivals elect one candidate;
 // an existing host always takes priority. No retained presence after leaving.
 function findTable(code,done){
- const candidate=crypto.randomUUID(),topic='xqdb-jo/3/table/'+code
+ const candidate=crypto.randomUUID(),topic='xqdb-jo/4/table/'+code
  const clients=[]
  let active=true,delay,repeat
  function finish(create){

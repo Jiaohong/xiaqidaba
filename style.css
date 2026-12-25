@@ -89,3 +89,19 @@ input:focus{outline:3px solid var(--gold)}
 .tile{border-width:2px;font-size:clamp(25px,7vw,36px)}
 .table{box-shadow:0 3px #071a13;border-color:#092d21}
 @media(max-height:780px){.ink{width:265px}.logo{margin-top:-35px}.logo i{width:53px;font-size:39px}.tag{margin:15px 0 0;font-size:18px}.hero{padding-bottom:6px}.panel{padding:10px 15px}.panel label{margin:4px 0 2px}.panel h2{font-size:23px}.panel .primary{margin:10px 0 6px}header{padding:6px 0}}
+header strong{font-size:clamp(21px,6vw,28px);letter-spacing:1px;white-space:nowrap}
+header strong span{font-size:.68em;color:#fffef7}
+header strong:before{display:none}
+.tile{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.tile.moving{opacity:.38}
+.tile.landing,.tile.swap{outline:3px solid var(--gold);outline-offset:2px}
+.tile.floating{position:fixed;transform:translate(-50%,-65%) rotate(-7deg);pointer-events:none;z-index:10}
+.sortbar{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px auto}
+.sortbar button{padding:4px 11px;min-height:36px}
+.panel .watch{background:#fffef7;color:#195e46;min-height:40px;padding:5px 12px}
+.explain{margin:10px auto 0}
+@media(max-width:360px){header strong{font-size:19px}}
+@media(max-width:580px){
+ .cards{gap:8px 4px}
+ .cards .tile{width:calc((100% - 28px) / 8);min-height:40px}
+}
