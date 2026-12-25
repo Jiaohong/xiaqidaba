@@ -8,7 +8,9 @@
 <link rel="stylesheet" href="style.css">
 <script defer src="peerjs.min.js"></script>
 <script defer src="rules.js"></script>
-<script defer src="app.js"></script>
+<script defer src="mqtt.min.js"></script>
+<script defer src="relay.js"></script>
+<script defer src="app.js?v=2"></script>
 </head>
 <body>
 <header><strong>🀄︎　瞎七搭八</strong><button id="help">？ 玩法</button></header>
@@ -22,6 +24,6 @@
 <h3>跑得快</h3>
 <p>起手 13 张，无标点。依次点选至少两张组词，或点桌上任意词，选牌加在词前或词后。无需比大小。没词就摸一张，摸后可出或过。先出完者赢，牌山空后全员连续过牌则剩牌最少者赢。</p>
 <h3>朋友裁判</h3>
-<p>除出牌人外投票，同意过半才算。没通过则保留手牌，本轮不能再提交。可用备注说明谐音、断句或方言，朋友自行裁定。只跟信任的朋友分享房号。</p>
+<p>除出牌人外投票，同意过半才算。没通过则保留手牌，本轮不能再提交。可用备注说明谐音、断句或方言，朋友自行裁定。联机同时尝试直连与公共中继，房号可能被服务方看到。仅和信任的朋友玩，不要填写私人信息。</p>
 </dialog><div id="toast" role="status"></div>
 </body></html>

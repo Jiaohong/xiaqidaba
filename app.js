@@ -14,7 +14,7 @@ function home(){
  app.innerHTML='<div class="hero"><div class="logo">'+[...'瞎七搭八'].map(c=>'<i>'+c+'</i>').join('')+'</div><div class="tag">瞎七搭八，句句是胡。</div></div>'+
  '<section class="panel"><div class="row"><b>选个玩法</b><small>好友桌 · 2–4 人</small></div><div class="modes" style="margin-top:10px">'+modes.map((m,i)=>btn(m+'<small>'+['8 张 · 拼短句','13 张 · 整手胡','抽主题 · 扣题胡','13 张 · 组词搭牌'][i]+'</small>','mode'+i,i===mode?'active':'')).join('')+'</div>'+
  '<div class="row"><div style="flex:1"><label for="nick">你的昵称</label><input id="nick" placeholder="牌友" maxlength="8" value="'+esc(name)+'"></div><div style="flex:1"><label for="pack">房主选牌包</label><select id="pack">'+Object.keys(packs).map(k=>'<option value="'+k+'" '+(pack===k?'selected':'')+'>'+(k==='基础'&&mode===2?'随机主题':k)+'</option>').join('')+'</select></div></div>'+
- btn('创建房间　→','create','primary')+'<div class="row join"><input id="code" aria-label="房间号" placeholder="6 位房间号" inputmode="numeric" maxlength="6" value="'+esc(invite)+'">'+btn('加入房间','join')+'</div></section>'+btn('同屏轮流玩　›','local','ghost')+'<p><small>联机使用 PeerJS · 房主请保持页面开启</small></p>'
+ btn('创建房间　→','create','primary')+'<div class="row join"><input id="code" aria-label="房间号" placeholder="6 位房间号" inputmode="numeric" maxlength="6" value="'+esc(invite)+'">'+btn('加入房间','join')+'</div></section>'+btn('同屏轮流玩　›','local','ghost')+'<p><small>联机使用 PeerJS 与公共中继 · 房主请保持页面开启</small></p>'
 }
 function resetChoice(){selected=[];target=-1;front=true;note=''}
 function broadcast(){
@@ -24,15 +24,26 @@ function broadcast(){
  receive(state(me))
 }
 function receive(m){
+ // Keep the current voter's buttons mounted while other votes arrive.
+ const liveBallot=!local&&screen?.vote&&m.game?.vote&&screen.rev===m.game.rev&&
+  !m.game.vote.votes.includes(me)&&me!==screen.turn&&
+  m.names.every(p=>p.online)&&roster.every(p=>p.online)&&app.querySelector('[data-do=yes]')
  if(!host){mode=m.mode;pack=m.pack;roster=m.names;me=m.i}
  if(!screen||screen.rev!==m.game?.rev)resetChoice()
- screen=m.game;pending=false
+ screen=m.game
+ if(liveBallot&&!pending)return
+ pending=false
  render()
 }
 function send(a){
  if(host)return handle(me,a)
  if(!up?.open)return tip('已断开，请重新加入')
- if(!pending){pending=true;up.send(a)}
+ if(!pending){
+  pending=true;up.send(a)
+  setTimeout(()=>{
+   if(pending&&up?.open&&screen?.rev===a.rev)up.send({type:'sync'})
+  },4500)
+ }
 }
 function handle(i,a){
  if(!a||typeof a!=='object'||!server)return
@@ -54,7 +65,13 @@ function remember(){try{sessionStorage.setItem('xq'+room,key)}catch{}}
 function accept(c){
  let player
  c.on('data',a=>{
-  if(player){if(player.link===c)handle(roster.indexOf(player),a);return}
+  if(player){
+   if(player.link===c){
+    if(a?.type==='sync')broadcast()
+    else handle(roster.indexOf(player),a)
+   }
+   return
+  }
   if(a?.type!=='hello'||typeof a.key!=='string'||a.key.length!==36)return
   player=roster.slice(1).find(p=>p.key===a.key)
   if(!player){
@@ -76,42 +93,59 @@ function accept(c){
  })
  c.on('error',()=>c.close())
 }
-function fail(msg){
- clearTimeout(wait)
- app.innerHTML='<div class="panel"><h2>'+esc(msg)+'</h2><p>房号 '+esc(room)+' · 请检查房号和网络，确认房主页面仍开着。可尝试切换 Wi-Fi 或移动网络。</p>'+btn('返回大厅','back','primary')+'</div>'
-}
 let wait
 function connect(create){
  host=create
  room=create?randomCode():invite
  if(!/^\d{6}$/.test(room))return tip('请输入 6 位房间号')
- app.innerHTML='<h2>正在连桌…</h2>'+btn('取消','back')
- const id='xqdb-jo-v1-'+room
- let ready=false
- const offline=msg=>{if(ready&&host){tip(msg);return}fail(msg)}
- wait=setTimeout(()=>offline('连接超时'),22000)
+ app.innerHTML='<h2>'+(host?'正在创建房间…':'正在联系房主…')+'</h2><p>正在尝试直连和两条备用线路</p>'+btn('取消','back')
+ const id='xqdb-jo-v2-'+room
+ let ready=false,stopped=false,reachable=false
+ const stops=[]
+ function fail(msg){
+  if(stopped)return
+  stopped=true
+  clearTimeout(wait)
+  for(const stop of stops)stop()
+  peer?.destroy()
+  app.innerHTML='<div class="panel"><h2>'+esc(msg)+'</h2><p>'+(host?'房间未创建，请重试或改用同屏。':'房号 '+room+' · 让房主刷新页面重新开房。若只是掉线，可用原标签页重连。')+'</p>'+btn('重试','retry','primary')+btn('返回大厅','back')+'</div>'
+ }
+ function startHost(){
+  if(stopped||ready)return
+  ready=true;clearTimeout(wait);roster=[{name,online:true}];broadcast()
+ }
+ function link(c){
+  if(stopped)return
+  if(host)return accept(c)
+  if(up)return
+  up=c
+  c.on('data',m=>{
+   if(stopped||up!==c)return
+   if(m.type==='error'){pending=false;return m.stop?fail(m.msg):tip(m.msg)}
+   if(m.type==='state'){clearTimeout(wait);ready=true;remember();receive(m)}
+  })
+  const lost=()=>{if(up===c)fail('与房主断开')}
+  c.on('close',lost);c.on('error',lost)
+  c.send({type:'hello',key,name})
+ }
+ if(!host)try{key=sessionStorage.getItem('xq'+room)||key}catch{}
+ wait=setTimeout(()=>fail(host?'无法连接开房服务':up?'房主未确认入座':reachable?'房间未响应':'联机服务不可达'),20000)
+ for(const url of brokers){
+  relay(url,room,host,()=>{reachable=true;if(host)startHost()},link)
+   .then(stop=>{if(stopped)stop();else stops.push(stop)}).catch(()=>{})
+ }
+ if(typeof Peer==='undefined')return
  peer=new Peer(create?id:undefined,{debug:1})
- peer.on('error',e=>{
-  if(ready&&host)return tip('联机服务暂时不可用')
-  offline(e.type==='peer-unavailable'?'找不到房间':e.type==='unavailable-id'?'房号占用，请重试':'连接失败')
- })
- peer.on('disconnected',()=>{if(host&&!peer.destroyed)setTimeout(()=>{if(peer.disconnected&&!peer.destroyed)peer.reconnect()},2000)})
- peer.on('connection',c=>host?accept(c):c.close())
+ peer.on('error',e=>{if(e.type==='unavailable-id')fail('房号冲突')})
+ peer.on('disconnected',()=>{if(host&&!stopped)setTimeout(()=>{if(!stopped&&peer.disconnected&&!peer.destroyed)peer.reconnect()},2000)})
+ peer.on('connection',c=>host?link(c):c.close())
  peer.on('open',()=>{
-  if(ready)return
-  if(host){
-   clearTimeout(wait);ready=true;roster=[{name,online:true}];broadcast()
-  }else{
-   try{key=sessionStorage.getItem('xq'+room)||key}catch{}
-   up=peer.connect(id,{reliable:true})
-   up.on('open',()=>up.send({type:'hello',key,name}))
-   up.on('data',m=>{
-    if(m.type==='error'){pending=false;return m.stop?fail(m.msg):tip(m.msg)}
-    if(m.type==='state'){clearTimeout(wait);ready=true;remember();receive(m)}
-   })
-   up.on('close',()=>fail('与房主断开'))
-   up.on('error',()=>fail('连接中断'))
-  }
+  reachable=true
+  if(host)return startHost()
+  if(stopped||up)return
+  const c=peer.connect(id,{reliable:true})
+  c.on('open',()=>link(c))
+  c.on('error',()=>{})
  })
 }
 function render(){
@@ -184,6 +218,7 @@ app.onclick=async e=>{
  if(cmd.startsWith('swap')&&host&&!server){mode=+cmd.slice(-1);return broadcast()}
  if(!name)name='牌友'+randomCode().slice(-2)
  switch(cmd){
+  case 'retry':up=null;pending=false;screen=null;resetChoice();if(!host)invite=room;return connect(host)
   case 'back':return location.reload()
   case 'leave':if(confirm(host?'离开会解散整桌，确定吗？':'确定离开？'))location.reload();return
   case 'create':case 'join':return connect(cmd==='create')
