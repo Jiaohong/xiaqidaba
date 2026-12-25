@@ -52,3 +52,40 @@ small{display:block;font:normal 13px/1.6 system-ui;opacity:.8}
 .ops input{max-width:340px}
 #toast:not(:empty){position:fixed;bottom:8%;left:50%;transform:translateX(-50%);background:#211e18;color:white;border-radius:12px;padding:12px;width:max-content;max-width:90%;z-index:5}
 @media(max-height:740px){.hero{padding:4px 0 9px}.logo i{width:54px;font-size:36px}.tag{margin-top:26px}header{padding:9px 0}.panel{padding:13px}}
+
+/* Brush lettering and inked edges */
+@font-face{font-family:Brush;src:url(ink.woff) format("woff");font-display:swap}
+:root{--gold:#f1cb69;--ink:#101b16;--paper:#fffef7}
+body{background:radial-gradient(ellipse at 48% 25%,#20694f,transparent 70%),repeating-linear-gradient(35deg,#ffffff04 0 1px,transparent 1px 4px),#073d30}
+header{padding:10px 0}
+header strong,h2,.modes button,.primary,.logo i,.tag,.tile{font-family:Brush,serif;font-weight:400}
+header strong{font-size:24px;color:var(--gold)}
+header strong:before{content:"八";display:inline-block;background:var(--gold);color:var(--ink);border-radius:4px 6px 3px 5px;transform:rotate(-9deg);font-size:20px;line-height:25px;padding-left:2px;text-align:center;width:23px;margin-right:9px}
+.hero{padding:0 0 14px}
+.ink{display:block;width:min(100%,420px);margin:-13px auto 0;pointer-events:none}
+.logo{margin-top:max(-56px,-13vw);gap:4px}
+.logo:before{display:none}
+.logo i,.tile{border:3px solid #0b1712;border-radius:14% 10% 15% 9%/10% 16% 10% 13%;background:#fffef8;color:var(--ink);text-shadow:none;box-shadow:inset 0 -5px #e3e5d9,0 6px #248563,0 10px #0b1712}
+.logo i{width:min(17.3vw,76px);font-size:min(13vw,58px)}
+.logo i:nth-child(even),.tile.lock{color:#116749}
+.logo i:first-child{transform:rotate(-10deg) translateY(4px)}
+.logo i:last-child{transform:rotate(10deg) translateY(4px)}
+.tag{font-size:21px;color:var(--gold);margin-top:21px}
+.panel,dialog,.table{border:3px solid var(--ink);border-radius:22px 17px 25px 18px/17px 28px 16px 26px;box-shadow:1px 5px var(--ink),1px 8px #daba62;padding:17px 21px}
+.panel{width:min(100%,428px);margin-bottom:21px}
+.panel h2{font-size:27px;margin:0}
+.panel label{margin:8px 0 4px}
+input,select,.modes button,.panel button{border:2px solid var(--ink);border-radius:11px 8px 13px 7px/8px 12px 9px 12px;background:#fffef8}
+#code{font:bold 26px monospace;text-align:center;letter-spacing:12px;padding:6px 0 6px 12px;color:#15553e}
+#code::placeholder{font:16px system-ui;letter-spacing:5px}
+input:focus{outline:3px solid var(--gold)}
+.modes button{text-align:center;font-size:21px;padding:4px 6px}
+.modes .active{background:#195e46;color:#fff;position:relative}
+.modes .active:after{content:"✓";position:absolute;right:7px;top:4px;font:16px system-ui;color:var(--gold)}
+.panel .primary,.primary{background:var(--gold);color:var(--ink);box-shadow:1px 4px #101b16;font-size:23px;padding:6px 14px}
+.explain{text-align:center;margin-top:4px}
+.room{color:#126044}
+.tile b{background:#0d4f39}
+.tile{border-width:2px;font-size:clamp(25px,7vw,36px)}
+.table{box-shadow:0 3px #071a13;border-color:#092d21}
+@media(max-height:780px){.ink{width:265px}.logo{margin-top:-35px}.logo i{width:53px;font-size:39px}.tag{margin:15px 0 0;font-size:18px}.hero{padding-bottom:6px}.panel{padding:10px 15px}.panel label{margin:4px 0 2px}.panel h2{font-size:23px}.panel .primary{margin:10px 0 6px}header{padding:6px 0}}

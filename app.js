@@ -9,12 +9,26 @@ let mode=0,pack='基础',name='',room='',peer,up,server,screen,roster=[],local=f
 let selected=[],target=-1,front=true,note='',pending=false
 let key=crypto.randomUUID()
 const randomCode=()=>String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000)
-let invite=location.hash.slice(1)
+let invite=/^#\d{4}$/.test(location.hash)?location.hash.slice(1):''
+app.addEventListener('input',e=>{
+ if(e.target.id==='code')e.target.value=e.target.value.normalize('NFKC').replace(/\D/g,'').slice(0,4)
+})
+app.addEventListener('keydown',e=>{
+ if(e.key==='Enter'&&!e.isComposing&&$('code'))app.querySelector('[data-do=enter]').click()
+})
+function enterRoom(){
+ room=invite
+ if(!/^\d{4}$/.test(room))return tip('请输入四位数字房间号')
+ app.innerHTML='<h2>寻找牌桌 · '+room+'</h2><p>已有牌桌就加入，空桌由你开局。</p>'+btn('取消','back')
+ findTable(room,connect)
+}
 function home(){
- app.innerHTML='<div class="hero"><div class="logo">'+[...'瞎七搭八'].map(c=>'<i>'+c+'</i>').join('')+'</div><div class="tag">瞎七搭八，句句是胡。</div></div>'+
- '<section class="panel"><div class="row"><b>选个玩法</b><small>好友桌 · 2–4 人</small></div><div class="modes" style="margin-top:10px">'+modes.map((m,i)=>btn(m+'<small>'+['8 张 · 拼短句','13 张 · 整手胡','抽主题 · 扣题胡','13 张 · 组词搭牌'][i]+'</small>','mode'+i,i===mode?'active':'')).join('')+'</div>'+
+ app.innerHTML='<div class="hero"><img class="ink" alt="" src="tea.svg"><div class="logo">'+[...'瞎七搭八'].map(c=>'<i>'+c+'</i>').join('')+'</div><div class="tag">瞎七搭八，句句是胡。</div></div>'+
+ '<section class="panel"><div class="row"><h2>好友牌桌</h2><small>2–4 人 · 先到当房主</small></div>'+
+ '<label for="code">房间号</label><input id="code" type="text" placeholder="四位数字" autocomplete="off" inputmode="numeric" maxlength="4" value="'+invite+'">'+
  '<div class="row"><div style="flex:1"><label for="nick">你的昵称</label><input id="nick" placeholder="牌友" maxlength="8" value="'+esc(name)+'"></div><div style="flex:1"><label for="pack">房主选牌包</label><select id="pack">'+Object.keys(packs).map(k=>'<option value="'+k+'" '+(pack===k?'selected':'')+'>'+(k==='基础'&&mode===2?'随机主题':k)+'</option>').join('')+'</select></div></div>'+
- btn('创建房间　→','create','primary')+'<div class="row join"><input id="code" aria-label="房间号" placeholder="6 位房间号" inputmode="numeric" maxlength="6" value="'+esc(invite)+'">'+btn('加入房间','join')+'</div></section>'+btn('同屏轮流玩　›','local','ghost')+'<p><small>联机使用 PeerJS 与公共中继 · 房主请保持页面开启</small></p>'
+ '<label>房主选玩法</label><div class="modes">'+modes.map((m,i)=>btn(m,'mode'+i,i===mode?'active':'')).join('')+'</div>'+
+ btn('进入房间　→','enter','primary')+'<small class="explain">和朋友输入相同房号，自动开桌或加入</small></section>'+btn('同屏轮流玩　›','local','ghost')
 }
 function resetChoice(){selected=[];target=-1;front=true;note=''}
 function broadcast(){
@@ -96,10 +110,10 @@ function accept(c){
 let wait
 function connect(create){
  host=create
- room=create?randomCode():invite
- if(!/^\d{6}$/.test(room))return tip('请输入 6 位房间号')
+ room=invite
+ if(!/^\d{4}$/.test(room))return tip('请输入 4 位房间号')
  app.innerHTML='<h2>'+(host?'正在创建房间…':'正在联系房主…')+'</h2><p>正在尝试直连和两条备用线路</p>'+btn('取消','back')
- const id='xqdb-jo-v2-'+room
+ const id='xqdb-jo-v3-'+room
  let ready=false,stopped=false,reachable=false
  const stops=[]
  function fail(msg){
@@ -136,7 +150,12 @@ function connect(create){
  }
  if(typeof Peer==='undefined')return
  peer=new Peer(create?id:undefined,{debug:1})
- peer.on('error',e=>{if(e.type==='unavailable-id')fail('房号冲突')})
+ peer.on('error',e=>{
+  if(!stopped&&host&&e.type==='unavailable-id'&&!server&&roster.length<2){
+   stopped=true;clearTimeout(wait);stops.forEach(stop=>stop());peer.destroy()
+   roster=[];connect(false)
+  }
+ })
  peer.on('disconnected',()=>{if(host&&!stopped)setTimeout(()=>{if(!stopped&&peer.disconnected&&!peer.destroyed)peer.reconnect()},2000)})
  peer.on('connection',c=>host?link(c):c.close())
  peer.on('open',()=>{
@@ -211,17 +230,17 @@ function lobbyAgain(){
 app.onclick=async e=>{
  const cmd=e.target.closest('button')?.dataset.do
  if(!cmd)return
- if(cmd==='join'&&!/^\d{6}$/.test($('code').value.trim()))return tip('请输入 6 位房间号')
+ if(cmd==='enter'&&!/^\d{4}$/.test($('code').value.trim()))return tip('请输入 4 位房间号')
  if($('nick')){name=$('nick').value.trim();pack=$('pack').value;invite=$('code').value.trim()}
  if($('note'))note=$('note').value
  if(cmd.startsWith('mode')){mode=+cmd.slice(-1);return home()}
  if(cmd.startsWith('swap')&&host&&!server){mode=+cmd.slice(-1);return broadcast()}
  if(!name)name='牌友'+randomCode().slice(-2)
  switch(cmd){
-  case 'retry':up=null;pending=false;screen=null;resetChoice();if(!host)invite=room;return connect(host)
-  case 'back':return location.reload()
+  case 'retry':up=null;pending=false;screen=null;resetChoice();invite=room;return enterRoom()
+  case 'back':location.hash='';return location.reload()
   case 'leave':if(confirm(host?'离开会解散整桌，确定吗？':'确定离开？'))location.reload();return
-  case 'create':case 'join':return connect(cmd==='create')
+  case 'enter':return enterRoom()
   case 'local':local=host=true;roster=[{name,online:true},{name:'牌友2',online:true}];return broadcast()
   case 'plus':roster.push({name:'牌友'+(roster.length+1),online:true});return broadcast()
   case 'minus':roster.pop();return broadcast()

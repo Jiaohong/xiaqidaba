@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#06483f">
-<title>瞎七搭八 · 字句麻将</title>
-<link rel="stylesheet" href="style.css">
+<meta name="theme-color" content="#073d30">
+<link rel="icon" href="tea.svg"><title>瞎七搭八 · 字句麻将</title>
+<link rel="stylesheet" href="style.css?v=3">
 <script defer src="peerjs.min.js"></script>
 <script defer src="rules.js"></script>
 <script defer src="mqtt.min.js"></script>
-<script defer src="relay.js"></script>
-<script defer src="app.js?v=2"></script>
+<script defer src="relay.js?v=3"></script>
+<script defer src="app.js?v=3"></script>
 </head>
 <body>
-<header><strong>🀄︎　瞎七搭八</strong><button id="help">？ 玩法</button></header>
+<header><strong>字句麻将</strong><button id="help">？ 玩法</button></header>
 <main id="app"></main>
 <dialog id="rules"><form method="dialog"><button>关闭</button></form>
 <h2>怎么打？</h2>
-<p>2–4 人围桌。房主选模式，分享房号，等人齐开局。联机时请保留房主页面。断线后用原浏览器重新输入房号，等房主继续。</p>
+<p>2–4 人围桌。约好四位数字（如 0078），大家输入相同房号，先到的人当房主。房主选模式，分享房号，等人齐开局。联机时请保留房主页面。断线后用原浏览器重新输入房号，等房主继续。</p>
 <h3>字句麻将</h3>
 <p>快胡和主题局起手 8 张。摸一张或吃上家弃牌，再打一张。在留有 8 张时按造句顺序点牌，选 5–7 个字加 。？！ 之一，点「胡牌」。也可起手胡。吃进的牌亮明、不能打出，必须用于胡牌，最多吃 3 张。主题局还要扣题。</p>
 <p>字数加标点分（。1，？2，！3），每剩一张扣一分。整手局起手 13 张，摸或吃后用全部 14 张胡，13 字加标点，全票多得 2 分。没胡就打出一张。</p>

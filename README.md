@@ -4,7 +4,7 @@
 
 [打开游戏](https://jiaohong.github.io/xiaqidaba/)
 
-选快胡、整手、主题或跑得快。创建房间后，朋友在同一网址输入六位房号，也可以复制邀请链接。人齐由房主开局，规则见右上角。只想试牌可点「同屏轮流玩」。
+选快胡、整手、主题或跑得快。输入四位数字进入房间，先到者当房主，朋友在同一网址输入相同四位房号，也可以复制邀请链接。人齐由房主开局，规则见右上角。只想试牌可点「同屏轮流玩」。
 
 ## 联机说明
 
@@ -16,4 +16,4 @@
 
 使用 python3 -m http.server 8000 后访问 http://localhost:8000 。远程设备请使用 HTTPS。发布使用 GitHub Pages 的 main 分支根目录。
 
-第三方许可见 PeerJS-LICENSE.txt 和 MQTT-LICENSE.md。
+手写字使用马善政字体子集（SIL OFL 1.1），许可见 font-OFL.txt。第三方联机库许可见 PeerJS-LICENSE.txt 和 MQTT-LICENSE.md。
